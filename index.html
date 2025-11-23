@@ -1,0 +1,132 @@
+<!DOCTYPE html><html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Mines – Stake‑Like Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white flex flex-col items-center p-6 min-h-screen">
+  <h1 class="text-3xl font-bold mb-2">Mines</h1>  <!-- BALANCE DISPLAY -->  <div class="text-2xl font-bold mb-4">Balance: ₹<span id="balance">100</span></div>  <!-- BET + MINES INPUTS -->  <div class="flex gap-4 mb-4 w-full max-w-md">
+    <div class="flex-1">
+      <label class="block mb-1 text-lg">Bet Amount (₹)</label>
+      <input id="bet" type="number" value="10" class="w-full p-2 rounded bg-gray-800 border border-gray-700" />
+    </div><div class="flex-1">
+  <label class="block mb-1 text-lg">Mines</label>
+  <input id="mines" type="number" min="1" max="24" value="5" class="w-full p-2 rounded bg-gray-800 border border-gray-700" />
+</div>
+
+  </div>  <!-- MULTIPLIER + CASHOUT + RESET -->  <div class="flex items-center gap-4 mb-4">
+    <p id="multiplier" class="text-2xl font-bold">1.00x</p>
+    <button id="cashout" class="px-4 py-2 bg-green-600 rounded-xl text-lg font-bold hover:bg-green-500 transition">Cash Out</button>
+    <button id="reset" class="px-4 py-2 bg-blue-600 rounded-xl text-lg font-bold hover:bg-blue-500 transition">New Game</button>
+  </div>  <!-- GAME GRID -->  <div id="board" class="grid grid-cols-5 gap-2 mb-6"></div>  <p id="status" class="text-xl font-bold mt-4"></p>  <!-- SOUNDS --><audio id="tickSound" src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3"></audio> <audio id="boomSound" src="https://assets.mixkit.co/active_storage/sfx/2019/2019-preview.mp3"></audio> <audio id="cashSound" src="https://assets.mixkit.co/active_storage/sfx/2018/2018-preview.mp3"></audio>
+
+<script>
+const board = document.getElementById('board');
+const statusTxt = document.getElementById('status');
+const minesInput = document.getElementById('mines');
+const betInput = document.getElementById('bet');
+const multiplierTxt = document.getElementById('multiplier');
+const cashoutBtn = document.getElementById('cashout');
+const resetBtn = document.getElementById('reset');
+
+const tick = document.getElementById('tickSound');
+const boom = document.getElementById('boomSound');
+const cash = document.getElementById('cashSound');
+
+let mines = [];
+let balance = 100;
+let revealed = 0;
+let gameOver = false;
+
+function resetGame() {
+  const bet = Number(betInput.value);
+
+  if (bet > balance) {
+    statusTxt.textContent = "❌ Not enough balance";
+    return;
+  }
+
+  balance -= bet;
+  document.getElementById('balance').textContent = balance.toFixed(2);
+
+  board.innerHTML = "";
+  mines = [];
+  revealed = 0;
+  gameOver = false;
+  multiplierTxt.textContent = "1.00x";
+  statusTxt.textContent = "";
+
+  const mineCount = Number(minesInput.value);
+  const totalTiles = 25;
+
+  while (mines.length < mineCount) {
+    const pos = Math.floor(Math.random() * totalTiles);
+    if (!mines.includes(pos)) mines.push(pos);
+  }
+
+  for (let i = 0; i < 25; i++) {
+    const btn = document.createElement('button');
+    btn.className =
+      "w-16 h-16 bg-gray-700 border border-gray-600 hover:bg-gray-600 transition rounded-xl flex items-center justify-center text-xl font-bold";
+    btn.onclick = () => reveal(i, btn);
+    board.appendChild(btn);
+  }
+}
+
+function reveal(i, btn) {
+  if (gameOver) return;
+
+  if (mines.includes(i)) {
+    btn.classList.add("bg-red-600");
+    btn.innerHTML = "💣";
+    boom.play();
+    statusTxt.textContent = "💥 Boom! You lost ₹" + betInput.value;
+    gameOver = true;
+    lockBoard();
+  } else {
+    btn.classList.add("bg-green-600", "scale-110");
+    btn.innerHTML = "💎";
+    btn.disabled = true;
+    revealed++;
+    tick.play();
+    updateMultiplier();
+  }
+}
+  }
+}
+
+function updateMultiplier() {
+  const mineCount = Number(minesInput.value);
+  const riskFactor = mineCount / 25;
+
+  let base = 1 + revealed * (0.15 + riskFactor * 0.35);
+
+  multiplierTxt.textContent = base.toFixed(3) + "x";
+}
+
+function lockBoard() {
+  document.querySelectorAll('#board button').forEach(b => (b.disabled = true));
+}
+
+cashoutBtn.onclick = () => {
+  if (gameOver) return;
+
+  const bet = Number(betInput.value);
+  const mult = Number(multiplierTxt.textContent.replace("x", ""));
+
+  const win = (bet * mult).toFixed(2);
+
+  balance += Number(win);
+  document.getElementById('balance').textContent = balance.toFixed(2);
+
+  cash.play();
+  statusTxt.textContent = "✅ Cashed Out: ₹" + win;
+  gameOver = true;
+  lockBoard();
+};
+
+resetBtn.onclick = resetGame;
+
+resetGame();
+</script></body>
+</html>
